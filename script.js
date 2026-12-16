@@ -6,6 +6,7 @@ const amountEl = document.getElementById('amount');
 const categoryEl = document.getElementById('category');
 const submitBtn = document.getElementById('submit-btn');
 const cancelEditBtn = document.getElementById('cancel-edit-btn');
+const manualDetails = document.querySelector('.manual-details');
 
 const transactionList = document.getElementById('transaction-list');
 const balanceEl = document.getElementById('balance');
@@ -17,6 +18,15 @@ const exportBtn = document.getElementById('export-btn');
 
 const chartContainer = document.getElementById('chart-container');
 const chartCanvas = document.getElementById('expense-chart');
+
+// Elemen Gemini AI
+const toggleApiBtn = document.getElementById('toggle-api-btn');
+const apiSettings = document.getElementById('api-settings');
+const apiKeyInput = document.getElementById('api-key-input');
+const saveApiBtn = document.getElementById('save-api-btn');
+const aiPromptEl = document.getElementById('ai-prompt');
+const aiSubmitBtn = document.getElementById('ai-submit-btn');
+const aiStatusEl = document.getElementById('ai-status');
 
 let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
 let editingId = null;
@@ -50,6 +60,127 @@ function formatRupiah(number) {
     minimumFractionDigits: 0
   }).format(number);
 }
+
+// Manajemen API Key di localStorage
+apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+if (!apiKeyInput.value) {
+  apiSettings.classList.remove('hidden');
+}
+
+toggleApiBtn.addEventListener('click', () => {
+  apiSettings.classList.toggle('hidden');
+});
+
+saveApiBtn.addEventListener('click', () => {
+  const key = apiKeyInput.value.trim();
+  if (key) {
+    localStorage.setItem('gemini_api_key', key);
+    apiSettings.classList.add('hidden');
+    aiStatusEl.textContent = 'API Key tersimpan di browser ini.';
+  } else {
+    localStorage.removeItem('gemini_api_key');
+    aiStatusEl.textContent = 'API Key dihapus.';
+  }
+});
+
+// Ekstraksi Transaksi Otomatis dengan Gemini 2.5 Flash
+async function parseWithGemini(userText) {
+  const apiKey = localStorage.getItem('gemini_api_key');
+  if (!apiKey) {
+    apiSettings.classList.remove('hidden');
+    throw new Error('Masukkan Gemini API Key terlebih dahulu di pengaturan atas.');
+  }
+
+  const today = getTodayISO();
+  const systemPrompt = `Ekstrak semua transaksi keuangan dari teks pengguna ke dalam array JSON.
+Tanggal hari ini adalah ${today}. Jika pengguna menyebut "kemarin", kurangi 1 hari dari ${today}. Jika tidak disebut tanggal, gunakan ${today}.
+Konversi singkatan angka Indonesia dengan tepat (contoh: "25rb" atau "25k" = 25000, "1.5jt" = 1500000).
+Kategori hanya boleh salah satu dari: "Makanan", "Transportasi", "Tagihan", "Belanja", "Gaji/Bonus", "Lainnya".
+Tipe hanya boleh "income" (pemasukan/gaji/bonus/terima uang) atau "expense" (pengeluaran/beli/bayar).`;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ parts: [{ text: userText }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              type: { type: 'STRING', enum: ['income', 'expense'] },
+              description: { type: 'STRING' },
+              amount: { type: 'NUMBER' },
+              category: {
+                type: 'STRING',
+                enum: ['Makanan', 'Transportasi', 'Tagihan', 'Belanja', 'Gaji/Bonus', 'Lainnya']
+              },
+              isoDate: { type: 'STRING', description: 'Format YYYY-MM-DD' }
+            },
+            required: ['type', 'description', 'amount', 'category', 'isoDate']
+          }
+        }
+      }
+    })
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData.error?.message || `Gagal menghubungi Gemini (HTTP ${response.status})`);
+  }
+
+  const data = await response.json();
+  const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawJson) {
+    throw new Error('Gemini tidak mengembalikan data transaksi.');
+  }
+
+  return JSON.parse(rawJson);
+}
+
+aiSubmitBtn.addEventListener('click', async () => {
+  const text = aiPromptEl.value.trim();
+  if (!text) {
+    aiStatusEl.textContent = 'Ketik keterangan transaksi terlebih dahulu.';
+    return;
+  }
+
+  aiSubmitBtn.disabled = true;
+  aiStatusEl.textContent = 'Sedang menganalisis dengan Gemini...';
+
+  try {
+    const extractedItems = await parseWithGemini(text);
+    if (!Array.isArray(extractedItems) || extractedItems.length === 0) {
+      aiStatusEl.textContent = 'Tidak ditemukan transaksi yang jelas pada kalimat tersebut.';
+    } else {
+      extractedItems.forEach((item, idx) => {
+        const validDate = /^\d{4}-\d{2}-\d{2}$/.test(item.isoDate) ? item.isoDate : getTodayISO();
+        transactions.push({
+          id: Date.now() + idx,
+          type: item.type === 'income' ? 'income' : 'expense',
+          description: item.description,
+          amount: Math.abs(Number(item.amount)) || 0,
+          category: item.category || 'Lainnya',
+          isoDate: validDate,
+          date: formatDisplayDate(validDate)
+        });
+      });
+
+      updateUI();
+      aiPromptEl.value = '';
+      aiStatusEl.textContent = `Berhasil menambahkan ${extractedItems.length} transaksi!`;
+    }
+  } catch (err) {
+    aiStatusEl.textContent = `Error: ${err.message}`;
+  } finally {
+    aiSubmitBtn.disabled = false;
+  }
+});
 
 function resetFormState() {
   form.reset();
@@ -229,6 +360,7 @@ function startEditTransaction(id) {
   const target = transactions.find((item) => item.id === id);
   if (!target) return;
 
+  manualDetails.open = true;
   editingId = id;
   typeEl.value = target.type;
   dateEl.value = target.isoDate || getTodayISO();
