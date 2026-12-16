@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pencatat Keuangan</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>Pencatat Keuangan</h1>
+    
+    <div class="balance-card">
+      <h3>Sisa Saldo (Sesuai Filter)</h3>
+      <p id="balance">Rp 0</p>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-box income">
+        <h4>Pemasukan</h4>
+        <p id="total-income">Rp 0</p>
+      </div>
+      <div class="summary-box expense">
+        <h4>Pengeluaran</h4>
+        <p id="total-expense">Rp 0</p>
+      </div>
+    </div>
+
+    <div class="chart-card" id="chart-container">
+      <h4>Proporsi Pengeluaran per Kategori</h4>
+      <div class="chart-wrapper">
+        <canvas id="expense-chart"></canvas>
+      </div>
+    </div>
+
+    <form id="transaction-form">
+      <div class="form-row">
+        <select id="type" required>
+          <option value="expense">Pengeluaran (-)</option>
+          <option value="income">Pemasukan (+)</option>
+        </select>
+        <input type="date" id="date" required>
+      </div>
+      <input type="text" id="description" placeholder="Keterangan (misal: Gaji, Makan siang)" required>
+      <input type="number" id="amount" placeholder="Jumlah (Rp)" min="1" required>
+      <select id="category">
+        <option value="Makanan">Makanan & Minuman</option>
+        <option value="Transportasi">Transportasi</option>
+        <option value="Tagihan">Tagihan & Utilitas</option>
+        <option value="Belanja">Belanja</option>
+        <option value="Gaji/Bonus">Gaji & Bonus</option>
+        <option value="Lainnya">Lainnya</option>
+      </select>
+      <div class="form-actions">
+        <button type="submit" id="submit-btn">Tambah Transaksi</button>
+        <button type="button" id="cancel-edit-btn" class="cancel-btn hidden">Batal</button>
+      </div>
+    </form>
+
+    <div class="history-header">
+      <h3>Riwayat Transaksi</h3>
+      <button type="button" id="export-btn" class="export-btn">Ekspor CSV</button>
+    </div>
+
+    <div class="filter-grid">
+      <input type="month" id="filter-month" title="Filter Bulan">
+      <select id="filter-category">
+        <option value="all">Semua Kategori</option>
+        <option value="Makanan">Makanan & Minuman</option>
+        <option value="Transportasi">Transportasi</option>
+        <option value="Tagihan">Tagihan & Utilitas</option>
+        <option value="Belanja">Belanja</option>
+        <option value="Gaji/Bonus">Gaji & Bonus</option>
+        <option value="Lainnya">Lainnya</option>
+      </select>
+    </div>
+
+    <ul id="transaction-list"></ul>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
