@@ -98,7 +98,7 @@ Konversi singkatan angka Indonesia dengan tepat (contoh: "25rb" atau "25k" = 250
 Kategori hanya boleh salah satu dari: "Makanan", "Transportasi", "Tagihan", "Belanja", "Gaji/Bonus", "Lainnya".
 Tipe hanya boleh "income" (pemasukan/gaji/bonus/terima uang) atau "expense" (pengeluaran/beli/bayar).`;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const response = await fetch(url, {
     method: 'POST',
@@ -334,7 +334,7 @@ form.addEventListener('submit', (e) => {
   const amount = parseFloat(amountEl.value);
   const category = categoryEl.value;
 
-  if (editingId !== null) {
+  if (editingId !== null) {Error: This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-started).
     transactions = transactions.map((item) =>
       item.id === editingId
         ? { ...item, type, isoDate, date, description, amount, category }
