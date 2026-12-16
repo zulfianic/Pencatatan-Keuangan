@@ -3,13 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pencatat Keuangan</title>
+  <title>Pencatat Keuangan AI</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <div class="container">
-    <h1>Pencatat Keuangan</h1>
+    <div class="top-bar">
+      <h1>Pencatat Keuangan</h1>
+      <button type="button" id="toggle-api-btn" class="api-toggle-btn" title="Pengaturan Gemini API">⚙️ API Key</button>
+    </div>
+
+    <div id="api-settings" class="api-box hidden">
+      <label for="api-key-input">Gemini API Key (Tersimpan lokal di browser ini):</label>
+      <div class="api-row">
+        <input type="password" id="api-key-input" placeholder="Tempel AIzaSy... di sini">
+        <button type="button" id="save-api-btn" class="save-api-btn">Simpan</button>
+      </div>
+    </div>
+
+    <div class="ai-card">
+      <h4>✨ Catat Cepat dengan Gemini AI</h4>
+      <textarea id="ai-prompt" rows="2" placeholder="Contoh: Makan siang ayam geprek 22rb, bayar listrik 350rb, dapat bonus 500rb"></textarea>
+      <button type="button" id="ai-submit-btn" class="ai-btn">Proses Otomatis dengan AI</button>
+      <p id="ai-status" class="ai-status"></p>
+    </div>
     
     <div class="balance-card">
       <h3>Sisa Saldo (Sesuai Filter)</h3>
@@ -34,29 +52,32 @@
       </div>
     </div>
 
-    <form id="transaction-form">
-      <div class="form-row">
-        <select id="type" required>
-          <option value="expense">Pengeluaran (-)</option>
-          <option value="income">Pemasukan (+)</option>
+    <details class="manual-details" open>
+      <summary>Input / Edit Manual</summary>
+      <form id="transaction-form">
+        <div class="form-row">
+          <select id="type" required>
+            <option value="expense">Pengeluaran (-)</option>
+            <option value="income">Pemasukan (+)</option>
+          </select>
+          <input type="date" id="date" required>
+        </div>
+        <input type="text" id="description" placeholder="Keterangan (misal: Gaji, Makan siang)" required>
+        <input type="number" id="amount" placeholder="Jumlah (Rp)" min="1" required>
+        <select id="category">
+          <option value="Makanan">Makanan & Minuman</option>
+          <option value="Transportasi">Transportasi</option>
+          <option value="Tagihan">Tagihan & Utilitas</option>
+          <option value="Belanja">Belanja</option>
+          <option value="Gaji/Bonus">Gaji & Bonus</option>
+          <option value="Lainnya">Lainnya</option>
         </select>
-        <input type="date" id="date" required>
-      </div>
-      <input type="text" id="description" placeholder="Keterangan (misal: Gaji, Makan siang)" required>
-      <input type="number" id="amount" placeholder="Jumlah (Rp)" min="1" required>
-      <select id="category">
-        <option value="Makanan">Makanan & Minuman</option>
-        <option value="Transportasi">Transportasi</option>
-        <option value="Tagihan">Tagihan & Utilitas</option>
-        <option value="Belanja">Belanja</option>
-        <option value="Gaji/Bonus">Gaji & Bonus</option>
-        <option value="Lainnya">Lainnya</option>
-      </select>
-      <div class="form-actions">
-        <button type="submit" id="submit-btn">Tambah Transaksi</button>
-        <button type="button" id="cancel-edit-btn" class="cancel-btn hidden">Batal</button>
-      </div>
-    </form>
+        <div class="form-actions">
+          <button type="submit" id="submit-btn">Tambah Transaksi</button>
+          <button type="button" id="cancel-edit-btn" class="cancel-btn hidden">Batal</button>
+        </div>
+      </form>
+    </details>
 
     <div class="history-header">
       <h3>Riwayat Transaksi</h3>
